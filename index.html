@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Universal Map2web - Carte interactive</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-measure@3.1.0/dist/leaflet-measure.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.fullscreen@1.6.0/Control.FullScreen.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-minimap@3.6.1/dist/Control.MiniMap.min.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.locatecontrol/dist/L.Control.Locate.min.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="https://unpkg.com/leaflet-measure@3.1.0/dist/leaflet-measure.js"></script>
+    <script src="https://unpkg.com/leaflet.fullscreen@1.6.0/Control.FullScreen.js"></script>
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+    <script src="https://unpkg.com/leaflet-minimap@3.6.1/dist/Control.MiniMap.min.js"></script>
+    <script src="https://unpkg.com/leaflet.locatecontrol/dist/L.Control.Locate.min.js"></script>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        :root {
+            --bg-body: #eef1f5;
+            --bg-sidebar: rgba(255,255,255,0.98);
+            --bg-panel: rgba(15,40,75,0.04);
+            --bg-select: #ffffff;
+            --text-main: #0f284b;
+            --text-muted: #5a6b80;
+            --accent: #0f6e9e;
+            --border: rgba(15,40,75,0.15);
+            --popup-bg: #ffffff;
+            --popup-text: #0f284b;
+            --header-color: #1a1a2e;
+        }
+    </style>
+</head>
+<body class="loading-active">
+    <div id="loader"></div>
+    <div id="container">
+        <div id="header">
+            <div class="header-left">
+                <button class="btn-sidebar-toggle" id="btn-sidebar-toggle" title="Afficher / masquer le panneau" aria-label="Afficher / masquer le panneau">☰</button>
+                
+                <h2 style="font-weight:500; font-size:20px;">Universal Map2web - Carte interactive</h2>
+            </div>
+            <div>
+                <select id="fondSelector" onchange="changerFond()"
+                    style="padding:6px 12px; border-radius:6px; background:var(--bg-select);
+                           color:var(--text-main); border:1px solid var(--border); cursor:pointer;">
+                    <option value="BASE">Base configurée</option>
+                    <option value="OSM">🌍 OpenStreetMap</option>
+                    <option value="SAT">🛰️ Google Satellite</option>
+                </select>
+            </div>
+        </div>
+        <div id="main-zone">
+            <div id="sidebar-overlay"></div>
+            <div id="sidebar">
+                <h3>Légende &amp; Couches</h3>
+                <div id="legende-toolbar">
+                    <button class="btn-legende-toolbar" onclick="toutDeplierLegende()">▾ Tout déplier</button>
+                    <button class="btn-legende-toolbar" onclick="toutReplierLegende()">▸ Tout replier</button>
+                </div>
+                <div id="legende-liste"></div>
+
+                <div id="filtre-panel">
+                    <h3>🔎 Filtre par attribut</h3>
+                    <div class="filtre-row">
+                        <label>Couche</label>
+                        <select id="filtre-couche" class="filtre-select" onchange="filtreChangerCouche()">
+                            <option value="">-- Choisir une couche --</option>
+                        </select>
+                    </div>
+                    <div class="filtre-row">
+                        <label>Champ</label>
+                        <select id="filtre-champ" class="filtre-select" onchange="filtreChangerChamp()">
+                            <option value="">-- Choisir un champ --</option>
+                        </select>
+                    </div>
+                    <div class="filtre-row">
+                        <label>Opérateur</label>
+                        <select id="filtre-operateur" class="filtre-select">
+                            <option value="eq">= (égal à)</option>
+                            <option value="neq">≠ (différent de)</option>
+                            <option value="contains">⊃ contient</option>
+                            <option value="starts">commence par</option>
+                            <option value="gt">&gt; (supérieur à)</option>
+                            <option value="lt">&lt; (inférieur à)</option>
+                            <option value="gte">≥ (supérieur ou égal)</option>
+                            <option value="lte">≤ (inférieur ou égal)</option>
+                        </select>
+                    </div>
+                    <div class="filtre-row">
+                        <label>Valeur</label>
+                        <input id="filtre-valeur" class="filtre-input" type="text"
+                               placeholder="Saisir ou cliquer une valeur..." oninput="filtreValeurInput()" />
+                        <div id="filtre-valeurs-liste" class="filtre-valeurs-liste" style="display:none;"></div>
+                    </div>
+                    <div class="filtre-btns">
+                        <button class="btn-filtre btn-appliquer" onclick="appliquerFiltre()">✔ Appliquer</button>
+                        <button class="btn-filtre btn-reset" onclick="reinitialiserFiltre()">✖ Réinitialiser</button>
+                    </div>
+                    <div id="filtre-resultat"></div>
+                </div>
+            </div>
+            <div id="map">
+                <div id="mouse-pos" style="position:absolute;bottom:28px;left:5px;background:rgba(0,0,0,0.65);color:#fff;padding:3px 8px;border-radius:4px;font-size:11px;z-index:999;pointer-events:none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
